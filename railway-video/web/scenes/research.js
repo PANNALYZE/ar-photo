@@ -45,12 +45,12 @@ export async function create({ canvas, hud }) {
     world.add(boxMesh([-5 * L, y - 0.035, DECK_Z], [0, y + 0.035, DECK_Z + 0.16], steel), boxMesh([L, y - 0.035, DECK_Z], [7 * L, y + 0.035, DECK_Z + 0.16], steel));
   }
   const deformable = [girder, ...rails].map((m) => ({ m, base: m.geometry.attributes.position.array.slice() }));
-  const deform = (q) => {                               // q: 桁中央の変位 [mm]
+  const deform = (q) => {                               // q: 桁中央の変位 [mm]（解析と同じく下向きが正）
     for (const { m, base } of deformable) {
       const p = m.geometry.attributes.position;
       for (let i = 0; i < p.count; i++) {
         const x = base[i * 3] + m.position.x;
-        p.setZ(i, base[i * 3 + 2] + (q / 1000) * SCALE * Math.sin(Math.PI * clamp(x / L)));
+        p.setZ(i, base[i * 3 + 2] - (q / 1000) * SCALE * Math.sin(Math.PI * clamp(x / L)));   // q は下向きが正
       }
       p.needsUpdate = true;
     }
@@ -166,8 +166,8 @@ export async function create({ canvas, hud }) {
       train.position.x = ts > -3 ? v * ts + 2.5 : -1000;
       tmd.visible = withTmd;
       const zt = ts > 0 ? sample(Hs.tmd_z, ts) : 0;
-      const zg = DECK_Z - DEPTH + (q / 1000) * SCALE;
-      tmd.position.set(L / 2, 0, zg - 2.2 + ((zt - q) / 1000) * SCALE * 0.6);
+      const zg = DECK_Z - DEPTH - (q / 1000) * SCALE;
+      tmd.position.set(L / 2, 0, zg - 2.2 - ((zt - q) / 1000) * SCALE * 0.6);
       rod.geometry.setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, zg - tmd.position.z)]);
       mass.material.emissiveIntensity = 1.2 + 0.6 * ease(seg(t, T.exp2 + 1.5, T.exp2 + 2.5));
 
